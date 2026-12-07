@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>re.flect — Minimalist Daily Check-In</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Font: Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+
+      /* Light Atmospheric Gradient */
+      --bg-gradient:
+        radial-gradient(circle at 12% 8%, rgba(251, 214, 224, 0.72) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(203, 219, 252, 0.75) 0%, transparent 48%),
+        radial-gradient(circle at 50% 52%, rgba(235, 224, 252, 0.55) 0%, transparent 58%),
+        radial-gradient(circle at 85% 92%, rgba(252, 232, 206, 0.65) 0%, transparent 48%),
+        linear-gradient(180deg, #f8f6fc 0%, #f3f1f9 100%);
+
+      --glass-card: rgba(255, 255, 255, 0.68);
+      --glass-card-strong: rgba(255, 255, 255, 0.86);
+      --glass-pill: rgba(255, 255, 255, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-shadow: 0 10px 30px -8px rgba(31, 38, 68, 0.06);
+
+      --text-primary: #1b1e2b;
+      --text-secondary: #5e6478;
+      --text-muted: #9398ab;
+
+      --accent-pill: #1b1e2b;
+      --accent-pill-text: #ffffff;
+      --divider: rgba(27, 30, 43, 0.06);
+      --input-bg: rgba(255, 255, 255, 0.65);
+
+      /* 5 Core Mood Colors */
+      --mood-angry: #e57a72;
+      --mood-sad: #6a8be0;
+      --mood-tired: #9499a3;
+      --mood-energized: #eab454;
+      --mood-happy: #64bf96;
+
+      /* Pastelized Annual Palette */
+      --pastel-angry: #f4b8b3;
+      --pastel-sad: #b4c6f2;
+      --pastel-tired: #cfd3da;
+      --pastel-energized: #f6dca6;
+      --pastel-happy: #b2e2cc;
+    }
+
+    [data-theme="dark"] {
+      --bg-gradient:
+        radial-gradient(circle at 14% 10%, rgba(116, 68, 108, 0.42) 0%, transparent 46%),
+        radial-gradient(circle at 86% 14%, rgba(56, 82, 146, 0.48) 0%, transparent 50%),
+        radial-gradient(circle at 50% 54%, rgba(74, 58, 122, 0.35) 0%, transparent 60%),
+        radial-gradient(circle at 82% 90%, rgba(112, 82, 64, 0.32) 0%, transparent 48%),
+        linear-gradient(180deg, #11131d 0%, #161926 100%);
+
+      --glass-card: rgba(28, 32, 48, 0.62);
+      --glass-card-strong: rgba(34, 39, 58, 0.88);
+      --glass-pill: rgba(38, 43, 64, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.4);
+
+      --text-primary: #f2f4fa;
+      --text-secondary: #a8afc4;
+      --text-muted: #6f768d;
+
+      --accent-pill: #f2f4fa;
+      --accent-pill-text: #141724;
+      --divider: rgba(255, 255, 255, 0.08);
+      --input-bg: rgba(20, 23, 36, 0.55);
+
+      --pastel-angry: #b87c78;
+      --pastel-sad: #778cc4;
+      --pastel-tired: #7c818c;
+      --pastel-energized: #bfa36f;
+      --pastel-happy: #72ab92;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      transition: color 0.3s ease;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      padding: 16px 16px 104px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .brand-title {
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .brand-dot {
+      color: var(--mood-sad);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .month-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .month-trigger:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Sync / Account Banner */
+    .sync-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 6px 12px;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mood-happy);
+    }
+
+    .sync-link-btn {
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Chronological Week Strip */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day-pill {
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .day-pill.active {
+      background: var(--accent-pill);
+      color: var(--accent-pill-text);
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .day-name {
+      font-size: 10px;
+      font-weight: 500;
+      opacity: 0.72;
+      text-transform: uppercase;
+    }
+
+    .day-num {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .day-mood-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(148, 153, 163, 0.25);
+    }
+
+    /* Expandable Monthly Calendar Drawer */
+    .calendar-drawer {
+      background: var(--glass-card-strong);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: var(--glass-shadow);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .calendar-drawer.open {
+      display: flex;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cal-grid-header,
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-grid-header span {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .cal-cell {
+      aspect-ratio: 1;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .cal-cell.selected {
+      background: var(--accent-pill);
+      color: var(--accent-pill-text);
+    }
+
+    .cal-cell .mini-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+
+    /* Glass Cards */
+    .glass-card {
+      background: var(--glass-card);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: var(--glass-shadow);
+    }
+
+    .section-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Single-Row 5 Mood Orbs */
+    .mood-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .mood-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .mood-orb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      opacity: 0.78;
+      transform: scale(0.95);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45);
+    }
+
+    .mood-item.selected .mood-orb {
+      opacity: 1;
+      transform: scale(1.06);
+      box-shadow:
+        0 0 0 3px var(--glass-card-strong),
+        0 0 0 5px currentColor,
+        inset 0 2px 6px rgba(255, 255, 255, 0.5);
+    }
+
+    .mood-label {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .mood-item.selected .mood-label {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .mood-note-input {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .mood-note-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Rapid Log Bar with Left Category Trigger */
+    .log-composer {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--glass-card-strong);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 6px 8px;
+      box-shadow: var(--glass-shadow);
+    }
+
+    .cat-trigger-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-pill);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .log-text-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      min-width: 0;
+    }
+
+    .log-text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .log-submit-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent-pill);
+      color: var(--accent-pill-text);
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Vertical Category Dropdown Menu */
+    .cat-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 245px;
+      background: var(--glass-card-strong);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cat-dropdown.open {
+      display: flex;
+    }
+
+    .cat-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .cat-option:hover,
+    .cat-option.active {
+      background: var(--divider);
+      font-weight: 500;
+    }
+
+    .cat-sym {
+      width: 22px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Bottom Entries Section + Categories Filter */
+    .entries-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .entries-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cat-filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .filter-chips {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .filter-chips.open {
+      display: flex;
+    }
+
+    .filter-chip {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-pill);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: var(--accent-pill);
+      color: var(--accent-pill-text);
+      border-color: transparent;
+    }
+
+    .entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .entry-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .entry-icon {
+      font-size: 14px;
+      font-weight: 600;
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .entry-body {
+      flex: 1;
+    }
+
+    .entry-cat-tag {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 1px;
+    }
+
+    .entry-del {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 20px 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Palette View */
+    .segment-control {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 0;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent-pill);
+      color: var(--accent-pill-text);
+    }
+
+    .week-swatches {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .swatch-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch-bar {
+      width: 100%;
+      height: 84px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .month-tiles {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .month-tile {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .year-pixels {
+      display: grid;
+      grid-template-columns: repeat(19, 1fr);
+      gap: 3px;
+    }
+
+    .year-pixel {
+      aspect-ratio: 1;
+      border-radius: 3px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* Ideas View */
+    .idea-composer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .idea-card {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--divider);
+      color: var(--text-secondary);
+      margin-right: 4px;
+      margin-top: 6px;
+    }
+
+    /* Floating Bottom Nav */
+    .bottom-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent-pill);
+      padding: 6px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+      z-index: 50;
+    }
+
+    .dock-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent-pill-text);
+      opacity: 0.65;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dock-btn.active {
+      background: rgba(128, 128, 128, 0.24);
+      opacity: 1;
+      font-weight: 600;
+    }
+
+    .view-section {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-title">re<span class="brand-dot">.</span>flect</div>
+      <div class="header-actions">
+        <button class="month-trigger" id="monthDrawerBtn" type="button">
+          <span id="headerMonthLabel">Dec 2026</span>
+          <span>▾</span>
+        </button>
+        <button class="icon-btn" id="themeToggleBtn" type="button" title="Toggle light/dark theme">
+          <span id="themeIcon">☾</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- User Sync Bar -->
+    <div class="sync-pill">
+      <div class="sync-status">
+        <span class="status-dot"></span>
+        <span id="userLabel">Syncing...</span>
+      </div>
+      <button class="sync-link-btn" id="switchUserBtn" type="button">Link ID</button>
+    </div>
+
+    <!-- Expandable Monthly Calendar -->
+    <div class="calendar-drawer" id="calendarDrawer">
+      <div class="cal-nav">
+        <button class="icon-btn" id="prevMonthBtn" type="button">‹</button>
+        <span id="calDrawerTitle">December 2026</span>
+        <button class="icon-btn" id="nextMonthBtn" type="button">›</button>
+      </div>
+      <div class="cal-grid-header">
+        <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <!-- VIEW 1: TODAY -->
+    <main class="view-section active" id="view-today">
+      <!-- Chronological Week Strip (Today on rightmost) -->
+      <div class="week-strip" id="weekStrip"></div>
+
+      <!-- 1. How Are You Feeling Today -->
+      <section class="glass-card">
+        <div class="section-label">
+          <span>How are you feeling today?</span>
+          <span id="selectedDateBadge" style="font-size:11px; color:var(--text-muted);">Today</span>
+        </div>
+
+        <div class="mood-row" id="moodRow"></div>
+
+        <input
+          type="text"
+          id="moodNoteInput"
+          class="mood-note-input"
+          placeholder="Add a short note on your mood..."
+        />
+      </section>
+
+      <!-- 2. Rapid Bullet Log Input -->
+      <section class="log-composer">
+        <button type="button" class="cat-trigger-btn" id="catTriggerBtn" title="Choose category">
+          <span id="activeCatSymbol">★</span>
+        </button>
+
+        <div class="cat-dropdown" id="catDropdown"></div>
+
+        <input
+          type="text"
+          id="logTextInput"
+          class="log-text-input"
+          placeholder="Log under Achievements..."
+        />
+
+        <button type="button" class="log-submit-btn" id="logSubmitBtn">+</button>
+      </section>
+
+      <!-- 3. Bottom Section: Categories Filter + Day's Entries -->
+      <section class="glass-card">
+        <div class="entries-header">
+          <span class="entries-title">Logged reflections</span>
+          <button type="button" class="cat-filter-btn" id="toggleFilterBtn">
+            <span>Categories</span>
+            <span id="activeFilterCount">All</span>
+          </button>
+        </div>
+
+        <div class="filter-chips" id="filterChips"></div>
+
+        <div class="entry-list" id="entryList"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: PALETTE -->
+    <section class="view-section" id="view-palette">
+      <div class="glass-card">
+        <div class="segment-control">
+          <button class="seg-btn active" data-range="week" type="button">Week</button>
+          <button class="seg-btn" data-range="month" type="button">Month</button>
+          <button class="seg-btn" data-range="year" type="button">Year</button>
+        </div>
+
+        <div id="paletteContainer"></div>
+
+        <div class="legend-row" id="paletteLegend"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: WRITING IDEAS -->
+    <section class="view-section" id="view-ideas">
+      <div class="glass-card">
+        <div class="section-label">
+          <span>Writing seeds &amp; ideas</span>
+        </div>
+        <div class="idea-composer">
+          <input type="text" id="ideaTitleInput" class="mood-note-input" placeholder="Capture a writing idea or hook..." />
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="ideaTagsInput" class="mood-note-input" placeholder="Tags (e.g. essay, product, story)" />
+            <button type="button" class="log-submit-btn" id="addIdeaBtn" style="width:44px;">+</button>
+          </div>
+        </div>
+        <div id="ideasList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Dock -->
+  <nav class="bottom-dock">
+    <button class="dock-btn active" data-view="today" type="button">Today</button>
+    <button class="dock-btn" data-view="palette" type="button">Palette</button>
+    <button class="dock-btn" data-view="ideas" type="button">Ideas</button>
+  </nav>
+
+  <script>
+    // ==========================================
+    // 1. SUPABASE & TELEGRAM INITIALIZATION
+    // ==========================================
+    const SUPABASE_URL = 'https://qcnxxdnkokhkvxruajiy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_TbjI58D90WvQ-eFmFV_AmQ_KYkMjiXd';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function resolveUserId() {
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+        const id = String(tg.initDataUnsafe.user.id);
+        localStorage.setItem('reflect_user_id', id);
+        return { id, source: 'Telegram' };
+      }
+      let saved = localStorage.getItem('reflect_user_id');
+      if (!saved) {
+        saved = 'desktop_personal';
+        localStorage.setItem('reflect_user_id', saved);
+      }
+      return { id: saved, source: 'Desktop' };
+    }
+
+    let currentUser = resolveUserId();
+
+    // ==========================================
+    // 2. DATA DEFINITIONS (MOODS & CATEGORIES)
+    // ==========================================
+    const MOODS = [
+      {
+        id: 'angry',
+        label: 'Angry',
+        color: '#e57a72',
+        pastel: 'var(--pastel-angry)',
+        svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 9l3 2M16 9l-3 2"/><path d="M8 16c1.5-2 6.5-2 8 0"/></svg>`
+      },
+      {
+        id: 'sad',
+        label: 'Sad',
+        color: '#6a8be0',
+        pastel: 'var(--pastel-sad)',
+        svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8 16c1.5-2 6.5-2 8 0"/></svg>`
+      },
+      {
+        id: 'tired',
+        label: 'Tired',
+        color: '#9499a3',
+        pastel: 'var(--pastel-tired)',
+        svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 10h4M13 10h4"/><path d="M9 15h6"/></svg>`
+      },
+      {
+        id: 'energized',
+        label: 'Energized',
+        color: '#eab454',
+        pastel: 'var(--pastel-energized)',
+        svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
+      },
+      {
+        id: 'happy',
+        label: 'Happy',
+        color: '#64bf96',
+        pastel: 'var(--pastel-happy)',
+        svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8 14c1.5 2.5 6.5 2.5 8 0"/></svg>`
+      }
+    ];
+
+    const CATEGORIES = [
+      { id: 'achievements', symbol: '★', label: 'Achievements' },
+      { id: 'events', symbol: '◇', label: 'Events' },
+      { id: 'gratitude', symbol: '△', label: 'Gratitude' },
+      { id: 'emotions', symbol: '○', label: 'Emotions' },
+      { id: 'insights', symbol: '!', label: 'Insights' },
+      { id: 'firsts', symbol: '①', label: 'Firsts' },
+      { id: 'good_deeds', symbol: '♥', label: 'Good deeds' },
+      { id: 'felt_good', symbol: '☺', label: 'Made me feel good' },
+      { id: 'felt_bad', symbol: '☹', label: 'Made me feel bad' }
+    ];
+
+    // ==========================================
+    // 3. APP STATE
+    // ==========================================
+    const todayIso = toIsoDate(new Date());
+    let selectedDate = todayIso;
+    let calendarMonth = new Date();
+    let activeCategory = CATEGORIES[0];
+    let visibleCategories = new Set(CATEGORIES.map(c => c.id));
+    let paletteRange = 'week';
+
+    // Cached records keyed by YYYY-MM-DD
+    let moodsByDate = {};
+    let entriesByDate = {};
+    let ideasList = [];
+
+    function toIsoDate(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatDisplayDate(iso) {
+      if (iso === todayIso) return 'Today';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function getMoodBackground(moodIds, usePastel = false) {
+      if (!moodIds || moodIds.length === 0) return 'rgba(148, 153, 163, 0.16)';
+      const colors = moodIds
+        .map(id => MOODS.find(m => m.id === id))
+        .filter(Boolean)
+        .map(m => (usePastel ? m.pastel : m.color));
+      if (colors.length === 1) return colors[0];
+      return `linear-gradient(135deg, ${colors.join(', ')})`;
+    }
+
+    // ==========================================
+    // 4. SUPABASE SYNC FUNCTIONS
+    // ==========================================
+    async function loadAllData() {
+      document.getElementById('userLabel').textContent = `${currentUser.source} · ID: ${currentUser.id}`;
+
+      const [moodRes, entryRes, ideaRes] = await Promise.all([
+        db.from('daily_moods').select('*').eq('user_id', currentUser.id),
+        db.from('journal_entries').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: true }),
+        db.from('writing_ideas').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false })
+      ]);
+
+      moodsByDate = {};
+      if (moodRes.data) {
+        moodRes.data.forEach(row => {
+          moodsByDate[row.entry_date] = { moods: row.moods || [], note: row.note || '' };
+        });
+      }
+
+      entriesByDate = {};
+      if (entryRes.data) {
+        entryRes.data.forEach(row => {
+          if (!entriesByDate[row.entry_date]) entriesByDate[row.entry_date] = [];
+          entriesByDate[row.entry_date].push(row);
+        });
+      }
+
+      ideasList = ideaRes.data || [];
+      renderAll();
+    }
+
+    async function saveMoodForDate(dateStr, moods, note) {
+      moodsByDate[dateStr] = { moods, note };
+      renderWeekStrip();
+      renderCalendarDrawer();
+
+      await db.from('daily_moods').upsert(
+        {
+          user_id: currentUser.id,
+          entry_date: dateStr,
+          moods,
+          note,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'user_id,entry_date' }
+      );
+    }
+
+    async function addJournalEntry(dateStr, categoryId, content) {
+      const tempEntry = {
+        id: 'temp-' + Date.now(),
+        user_id: currentUser.id,
+        entry_date: dateStr,
+        category: categoryId,
+        content
+      };
+      if (!entriesByDate[dateStr]) entriesByDate[dateStr] = [];
+      entriesByDate[dateStr].push(tempEntry);
+      renderEntries();
+
+      const { data } = await db
+        .from('journal_entries')
+        .insert({
+          user_id: currentUser.id,
+          entry_date: dateStr,
+          category: categoryId,
+          content
+        })
+        .select()
+        .single();
+
+      if (data) {
+        entriesByDate[dateStr] = entriesByDate[dateStr].map(e => (e.id === tempEntry.id ? data : e));
+        renderEntries();
+      }
+    }
+
+    async function deleteJournalEntry(dateStr, entryId) {
+      entriesByDate[dateStr] = (entriesByDate[dateStr] || []).filter(e => e.id !== entryId);
+      renderEntries();
+      if (!String(entryId).startsWith('temp-')) {
+        await db.from('journal_entries').delete().eq('id', entryId);
+      }
+    }
+
+    async function addIdea(title, tags) {
+      const { data } = await db
+        .from('writing_ideas')
+        .insert({ user_id: currentUser.id, title, tags })
+        .select()
+        .single();
+
+      if (data) {
+        ideasList.unshift(data);
+        renderIdeas();
+      }
+    }
+
+    // ==========================================
+    // 5. RENDERING UI
+    // ==========================================
+    function renderWeekStrip() {
+      const container = document.getElementById('weekStrip');
+      container.innerHTML = '';
+      const today = new Date();
+
+      // Chronological: 6 days ago -> Today (rightmost)
+      for (let offset = 6; offset >= 0; offset--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - offset);
+        const iso = toIsoDate(d);
+        const dayName = d.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2);
+        const dayNum = d.getDate();
+        const moodData = moodsByDate[iso];
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'day-pill' + (iso === selectedDate ? ' active' : '');
+        btn.innerHTML = `
+          <span class="day-name">${offset === 0 ? 'TDY' : dayName}</span>
+          <span class="day-num">${dayNum}</span>
+          <span class="day-mood-dot" style="background:${moodData && moodData.moods.length ? getMoodBackground(moodData.moods) : ''}"></span>
+        `;
+        btn.onclick = () => {
+          selectedDate = iso;
+          renderAll();
+        };
+        container.appendChild(btn);
+      }
+
+      document.getElementById('selectedDateBadge').textContent = formatDisplayDate(selectedDate);
+      const [sy, sm] = selectedDate.split('-').map(Number);
+      const headerDt = new Date(sy, sm - 1, 1);
+      document.getElementById('headerMonthLabel').textContent = headerDt.toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    function renderCalendarDrawer() {
+      const grid = document.getElementById('calGrid');
+      const title = document.getElementById('calDrawerTitle');
+      const year = calendarMonth.getFullYear();
+      const month = calendarMonth.getMonth();
+
+      title.textContent = calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1);
+      const startWeekday = (firstDay.getDay() + 6) % 7; // Monday = 0
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < startWeekday; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = toIsoDate(new Date(year, month, day));
+        const moodData = moodsByDate[iso];
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cal-cell' + (iso === selectedDate ? ' selected' : '');
+        cell.innerHTML = `
+          <span>${day}</span>
+          <span class="mini-dot" style="background:${moodData && moodData.moods.length ? getMoodBackground(moodData.moods) : 'transparent'}"></span>
+        `;
+        cell.onclick = () => {
+          selectedDate = iso;
+          document.getElementById('calendarDrawer').classList.remove('open');
+          renderAll();
+        };
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderMoodSection() {
+      const row = document.getElementById('moodRow');
+      const noteInput = document.getElementById('moodNoteInput');
+      const current = moodsByDate[selectedDate] || { moods: [], note: '' };
+
+      row.innerHTML = '';
+      MOODS.forEach(m => {
+        const isSelected = current.moods.includes(m.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mood-item' + (isSelected ? ' selected' : '');
+        btn.style.color = m.color;
+        btn.innerHTML = `
+          <div class="mood-orb" style="background:${m.color};">${m.svg}</div>
+          <span class="mood-label">${m.label}</span>
+        `;
+        btn.onclick = () => {
+          const nextMoods = isSelected
+            ? current.moods.filter(id => id !== m.id)
+            : [...current.moods, m.id];
+          renderMoodSectionImmediate(nextMoods, noteInput.value);
+          saveMoodForDate(selectedDate, nextMoods, noteInput.value);
+        };
+        row.appendChild(btn);
+      });
+
+      noteInput.value = current.note || '';
+    }
+
+    function renderMoodSectionImmediate(moods, note) {
+      moodsByDate[selectedDate] = { moods, note };
+      renderMoodSection();
+      renderWeekStrip();
+    }
+
+    function renderCategoryDropdown() {
+      const dropdown = document.getElementById('catDropdown');
+      dropdown.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cat-option' + (cat.id === activeCategory.id ? ' active' : '');
+        btn.innerHTML = `<span class="cat-sym">${cat.symbol}</span><span>${cat.label}</span>`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          document.getElementById('activeCatSymbol').textContent = cat.symbol;
+          document.getElementById('logTextInput').placeholder = `Log under ${cat.label}...`;
+          dropdown.classList.remove('open');
+          renderCategoryDropdown();
+        };
+        dropdown.appendChild(btn);
+      });
+    }
+
+    function renderFilterChips() {
+      const container = document.getElementById('filterChips');
+      container.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const isActive = visibleCategories.has(cat.id);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'filter-chip' + (isActive ? ' active' : '');
+        chip.textContent = `${cat.symbol} ${cat.label}`;
+        chip.onclick = () => {
+          if (visibleCategories.has(cat.id)) {
+            if (visibleCategories.size > 1) visibleCategories.delete(cat.id);
+          } else {
+            visibleCategories.add(cat.id);
+          }
+          document.getElementById('activeFilterCount').textContent =
+            visibleCategories.size === CATEGORIES.length ? 'All' : `${visibleCategories.size}/${CATEGORIES.length}`;
+          renderFilterChips();
+          renderEntries();
+        };
+        container.appendChild(chip);
+      });
+    }
+
+    function renderEntries() {
+      const list = document.getElementById('entryList');
+      const dayEntries = (entriesByDate[selectedDate] || []).filter(e => visibleCategories.has(e.category));
+      list.innerHTML = '';
+
+      if (dayEntries.length === 0) {
+        list.innerHTML = `<div class="empty-state">No entries logged for ${formatDisplayDate(selectedDate)} yet.</div>`;
+        return;
+      }
+
+      dayEntries.forEach(entry => {
+        const cat = CATEGORIES.find(c => c.id === entry.category) || { symbol: '•', label: entry.category };
+        const row = document.createElement('div');
+        row.className = 'entry-row';
+        row.innerHTML = `
+          <span class="entry-icon">${cat.symbol}</span>
+          <div class="entry-body">
+            <span class="entry-cat-tag">${cat.label}</span>
+            <span>${escapeHtml(entry.content)}</span>
+          </div>
+          <button type="button" class="entry-del" title="Remove">×</button>
+        `;
+        row.querySelector('.entry-del').onclick = () => deleteJournalEntry(selectedDate, entry.id);
+        list.appendChild(row);
+      });
+    }
+
+    function renderPalette() {
+      const container = document.getElementById('paletteContainer');
+      const legend = document.getElementById('paletteLegend');
+      container.innerHTML = '';
+
+      if (paletteRange === 'week') {
+        const wrap = document.createElement('div');
+        wrap.className = 'week-swatches';
+        const today = new Date();
+        for (let offset = 6; offset >= 0; offset--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - offset);
+          const iso = toIsoDate(d);
+          const moodData = moodsByDate[iso];
+          const col = document.createElement('div');
+          col.className = 'swatch-col';
+          col.innerHTML = `
+            <div class="swatch-bar" style="background:${getMoodBackground(moodData ? moodData.moods : [], false)}"></div>
+            <span style="font-size:10.5px; color:var(--text-secondary);">${d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+          `;
+          wrap.appendChild(col);
+        }
+        container.appendChild(wrap);
+      } else if (paletteRange === 'month') {
+        const grid = document.createElement('div');
+        grid.className = 'month-tiles';
+        const now = new Date();
+        const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        for (let day = 1; day <= days; day++) {
+          const iso = toIsoDate(new Date(now.getFullYear(), now.getMonth(), day));
+          const moodData = moodsByDate[iso];
+          const tile = document.createElement('div');
+          tile.className = 'month-tile';
+          tile.style.background = getMoodBackground(moodData ? moodData.moods : [], false);
+          tile.textContent = day;
+          grid.appendChild(tile);
+        }
+        container.appendChild(grid);
+      } else {
+        // Pastelized Annual Year-in-Pixels
+        const pixels = document.createElement('div');
+        pixels.className = 'year-pixels';
+        const year = new Date().getFullYear();
+        const start = new Date(year, 0, 1);
+        for (let i = 0; i < 365; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          const iso = toIsoDate(d);
+          const moodData = moodsByDate[iso];
+          const px = document.createElement('div');
+          px.className = 'year-pixel';
+          px.title = iso;
+          px.style.background = getMoodBackground(moodData ? moodData.moods : [], true);
+          pixels.appendChild(px);
+        }
+        container.appendChild(pixels);
+      }
+
+      legend.innerHTML = MOODS.map(
+        m => `<span class="legend-item"><span class="legend-swatch" style="background:${paletteRange === 'year' ? m.pastel : m.color}"></span>${m.label}</span>`
+      ).join('');
+    }
+
+    function renderIdeas() {
+      const list = document.getElementById('ideasList');
+      if (!ideasList.length) {
+        list.innerHTML = `<div class="empty-state">Save writing prompts, essay hooks, or creative sparks with tags.</div>`;
+        return;
+      }
+      list.innerHTML = ideasList
+        .map(
+          idea => `
+          <div class="idea-card">
+            <div>
+              <div style="font-size:13px; font-weight:500;">${escapeHtml(idea.title)}</div>
+              <div>${(idea.tags || []).map(t => `<span class="tag-pill">#${escapeHtml(t)}</span>`).join('')}</div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderAll() {
+      renderWeekStrip();
+      renderCalendarDrawer();
+      renderMoodSection();
+      renderCategoryDropdown();
+      renderFilterChips();
+      renderEntries();
+      renderPalette();
+      renderIdeas();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // ==========================================
+    // 6. EVENT LISTENERS
+    // ==========================================
+    document.getElementById('themeToggleBtn').onclick = () => {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      document.getElementById('themeIcon').textContent = next === 'light' ? '☾' : '☀';
+    };
+
+    document.getElementById('monthDrawerBtn').onclick = () => {
+      document.getElementById('calendarDrawer').classList.toggle('open');
+    };
+
+    document.getElementById('prevMonthBtn').onclick = () => {
+      calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
+      renderCalendarDrawer();
+    };
+
+    document.getElementById('nextMonthBtn').onclick = () => {
+      calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
+      renderCalendarDrawer();
+    };
+
+    document.getElementById('catTriggerBtn').onclick = e => {
+      e.stopPropagation();
+      document.getElementById('catDropdown').classList.toggle('open');
+    };
+
+    document.addEventListener('click', () => {
+      document.getElementById('catDropdown').classList.remove('open');
+    });
+
+    document.getElementById('logSubmitBtn').onclick = () => {
+      const input = document.getElementById('logTextInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      addJournalEntry(selectedDate, activeCategory.id, val);
+    };
+
+    document.getElementById('logTextInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('logSubmitBtn').click();
+    });
+
+    let noteTimer = null;
+    document.getElementById('moodNoteInput').addEventListener('input', e => {
+      clearTimeout(noteTimer);
+      const val = e.target.value;
+      noteTimer = setTimeout(() => {
+        const currentMoods = (moodsByDate[selectedDate] || {}).moods || [];
+        saveMoodForDate(selectedDate, currentMoods, val);
+      }, 450);
+    });
+
+    document.getElementById('toggleFilterBtn').onclick = () => {
+      document.getElementById('filterChips').classList.toggle('open');
+    };
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        paletteRange = btn.dataset.range;
+        renderPalette();
+      };
+    });
+
+    document.getElementById('addIdeaBtn').onclick = () => {
+      const titleEl = document.getElementById('ideaTitleInput');
+      const tagsEl = document.getElementById('ideaTagsInput');
+      const title = titleEl.value.trim();
+      if (!title) return;
+      const tags = tagsEl.value
+        .split(',')
+        .map(t => t.trim().replace(/^#/, ''))
+        .filter(Boolean);
+      titleEl.value = '';
+      tagsEl.value = '';
+      addIdea(title, tags);
+    };
+
+    document.querySelectorAll('.dock-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.view;
+        document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+        document.getElementById(`view-${target}`).classList.add('active');
+        if (target === 'palette') renderPalette();
+      };
+    });
+
+    document.getElementById('switchUserBtn').onclick = () => {
+      const entered = prompt(
+        'Enter your Telegram User ID (shown at the top when opened inside Telegram) to sync your desktop browser with Telegram:',
+        currentUser.id
+      );
+      if (entered && entered.trim()) {
+        currentUser = { id: entered.trim(), source: 'Linked' };
+        localStorage.setItem('reflect_user_id', currentUser.id);
+        loadAllData();
+      }
+    };
+
+    // Boot
+    renderAll();
+    loadAllData();
+  </script>
+</body>
+</html>
